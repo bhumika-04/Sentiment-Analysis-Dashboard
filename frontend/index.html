@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentiment Analysis Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/wordcloud@1.2.2/src/wordcloud2.js"></script>
+</head>
+<body>
+
+  <!-- ═══════════════════════════════ HEADER ═══════════════════════════════ -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">
+        <span class="logo-icon">&#9679;</span>
+        <span class="logo-text">SentimentAI</span>
+      </div>
+      <div class="header-subtitle">NLP · TF-IDF · Logistic Regression</div>
+    </div>
+
+    <div class="header-center" id="header-stats">
+      <div class="stat-pill">
+        <span class="pill-label">Total</span>
+        <span class="pill-value" id="stat-total">0</span>
+      </div>
+      <div class="stat-pill positive">
+        <span class="pill-label">Positive</span>
+        <span class="pill-value" id="stat-pos">0</span>
+      </div>
+      <div class="stat-pill negative">
+        <span class="pill-label">Negative</span>
+        <span class="pill-value" id="stat-neg">0</span>
+      </div>
+      <div class="stat-pill neutral">
+        <span class="pill-label">Neutral</span>
+        <span class="pill-value" id="stat-neu">0</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="status-dot" id="status-dot"></div>
+      <span class="status-text" id="status-text">Connecting…</span>
+      <button class="btn-theme" id="btn-theme" title="Toggle light / dark theme">🌙</button>
+      <button class="btn-clear" id="btn-clear" title="Clear chat session">Clear</button>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════ TAB BAR ══════════════════════════════ -->
+  <nav class="tab-bar">
+    <button class="tab-btn active" data-tab="tab-chat">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+      Chat Analysis
+    </button>
+    <button class="tab-btn" data-tab="tab-youtube">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0
+                 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6
+                 s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1C24 15.9 24 12 24 12s0-3.9-.5-5.8z
+                 M9.75 15.5V8.5l6.25 3.5-6.25 3.5z"/>
+      </svg>
+      YouTube Analysis
+    </button>
+    <button class="tab-btn" data-tab="tab-batch">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line>
+        <line x1="8" y1="18" x2="21" y2="18"></line>
+        <line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line>
+        <line x1="3" y1="18" x2="3.01" y2="18"></line>
+      </svg>
+      Batch Analysis
+    </button>
+  </nav>
+
+  <!-- ═══════════════════════════ TAB: CHAT ════════════════════════════════ -->
+  <div id="tab-chat" class="tab-pane">
+    <main class="main">
+
+      <!-- ─────────────── LEFT: CHAT PANEL ─────────────── -->
+      <section class="panel chat-panel">
+        <div class="panel-header">
+          <span class="panel-title">Chat</span>
+          <span class="panel-hint">Type any sentence and press Enter</span>
+        </div>
+
+        <div class="chat-messages" id="chat-messages">
+          <div class="message bot">
+            <div class="message-bubble">
+              Hello! Type any text and I'll analyse its sentiment in real time.
+            </div>
+            <div class="message-meta">SentimentAI</div>
+          </div>
+        </div>
+
+        <div class="chat-input-area">
+          <textarea id="chat-input" class="chat-input" rows="2"
+                    placeholder="e.g. I absolutely loved this movie!"
+                    maxlength="500"></textarea>
+          <button class="btn-send" id="btn-send">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </div>
+        <div class="char-count"><span id="char-count">0</span> / 500</div>
+      </section>
+
+      <!-- ─────────────── RIGHT: ANALYTICS PANEL ─────────────── -->
+      <section class="panel analytics-panel">
+
+        <div class="result-card" id="result-card">
+          <div class="result-emoji" id="result-emoji">&#x2753;</div>
+          <div class="result-info">
+            <div class="result-sentiment" id="result-sentiment">Awaiting input…</div>
+            <div class="result-text-preview" id="result-text-preview"></div>
+          </div>
+          <div class="confidence-block">
+            <div class="confidence-label">Confidence</div>
+            <div class="confidence-value" id="confidence-value">—</div>
+            <div class="confidence-bar-track">
+              <div class="confidence-bar-fill" id="confidence-bar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="prob-row">
+          <div class="prob-item">
+            <span class="prob-dot positive"></span>
+            <span class="prob-label">Positive</span>
+            <span class="prob-val" id="prob-pos">—</span>
+          </div>
+          <div class="prob-item">
+            <span class="prob-dot negative"></span>
+            <span class="prob-label">Negative</span>
+            <span class="prob-val" id="prob-neg">—</span>
+          </div>
+        </div>
+
+        <div class="charts-row">
+          <div class="chart-box">
+            <div class="chart-title">Session Distribution</div>
+            <div class="chart-wrap"><canvas id="donut-chart"></canvas></div>
+          </div>
+          <div class="chart-box">
+            <div class="chart-title">Recent 10 Messages</div>
+            <div class="chart-wrap"><canvas id="bar-chart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="avg-conf-row">
+          <span class="avg-conf-label">Average Confidence</span>
+          <div class="avg-conf-bar-track">
+            <div class="avg-conf-bar-fill" id="avg-conf-bar"></div>
+          </div>
+          <span class="avg-conf-value" id="avg-conf-value">—</span>
+        </div>
+
+      </section>
+    </main>
+  </div><!-- /tab-chat -->
+
+  <!-- ═══════════════════════ TAB: YOUTUBE ══════════════════════════════════ -->
+  <div id="tab-youtube" class="tab-pane hidden">
+
+    <!-- Sticky search bar -->
+    <div class="yt-search-bar">
+      <div class="yt-url-wrap">
+        <span class="yt-url-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#f00">
+            <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0
+                     0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.6 9.4.6
+                     9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1C24 15.9 24 12 24 12s0-3.9-.5-5.8z
+                     M9.75 15.5V8.5l6.25 3.5-6.25 3.5z"/>
+          </svg>
+        </span>
+        <input type="url" id="yt-url-input" class="yt-url-input"
+               placeholder="Paste a YouTube video URL — e.g. https://www.youtube.com/watch?v=dQw4w9WgXcQ" />
+      </div>
+      <select id="yt-max-select" class="yt-select">
+        <option value="100">100 comments</option>
+        <option value="200" selected>200 comments</option>
+        <option value="300">300 comments</option>
+        <option value="500">500 comments</option>
+      </select>
+      <button id="btn-yt-analyze" class="btn-yt-analyze">Analyze</button>
+    </div>
+
+    <!-- Scrollable body -->
+    <div class="yt-body">
+
+      <!-- Progress -->
+      <div id="yt-progress-section" class="yt-progress-section hidden">
+        <div class="yt-progress-header">
+          <span id="yt-progress-label">Starting analysis…</span>
+          <span class="yt-spinner"></span>
+        </div>
+        <div class="yt-progress-track">
+          <div class="yt-progress-fill" id="yt-progress-fill"></div>
+        </div>
+        <div class="yt-step-list" id="yt-step-list"></div>
+      </div>
+
+      <!-- Error -->
+      <div id="yt-error-section" class="yt-error-section hidden">
+        <span class="yt-error-icon">⚠️</span>
+        <span id="yt-error-text">Something went wrong.</span>
+      </div>
+
+      <!-- Full Report -->
+      <div id="yt-report-section" class="yt-report-section hidden">
+
+        <!-- Video card -->
+        <div class="yt-video-card">
+          <img id="yt-thumb" class="yt-thumb" src="" alt="Video thumbnail" />
+          <div class="yt-video-info">
+            <div class="yt-video-title" id="yt-video-title">—</div>
+            <div class="yt-video-author" id="yt-video-author">—</div>
+            <div class="yt-video-meta" id="yt-video-meta">—</div>
+          </div>
+          <div class="yt-export-group">
+            <button class="btn-export" id="btn-export-csv">&#x2B07; Export CSV</button>
+            <button class="btn-export pdf" id="btn-export-pdf">&#x2B07; Export PDF</button>
+          </div>
+        </div>
+
+        <!-- Stat cards -->
+        <div class="yt-stats-grid">
+          <div class="yt-stat-card">
+            <div class="yt-stat-icon">💬</div>
+            <div class="yt-stat-number" id="yt-stat-total">0</div>
+            <div class="yt-stat-label">Comments Analyzed</div>
+          </div>
+          <div class="yt-stat-card positive">
+            <div class="yt-stat-icon">😊</div>
+            <div class="yt-stat-number" id="yt-stat-pos">0</div>
+            <div class="yt-stat-label">Positive</div>
+            <div class="yt-stat-pct" id="yt-stat-pos-pct">0%</div>
+          </div>
+          <div class="yt-stat-card negative">
+            <div class="yt-stat-icon">😞</div>
+            <div class="yt-stat-number" id="yt-stat-neg">0</div>
+            <div class="yt-stat-label">Negative</div>
+            <div class="yt-stat-pct" id="yt-stat-neg-pct">0%</div>
+          </div>
+          <div class="yt-stat-card neutral">
+            <div class="yt-stat-icon">😐</div>
+            <div class="yt-stat-number" id="yt-stat-neu">0</div>
+            <div class="yt-stat-label">Neutral</div>
+            <div class="yt-stat-pct" id="yt-stat-neu-pct">0%</div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="yt-charts-row">
+          <div class="chart-box">
+            <div class="chart-title">Sentiment Distribution</div>
+            <div class="chart-wrap"><canvas id="yt-donut-chart"></canvas></div>
+          </div>
+          <div class="chart-box">
+            <div class="chart-title">Avg Confidence by Sentiment</div>
+            <div class="chart-wrap"><canvas id="yt-conf-chart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Top comments -->
+        <div class="yt-top-comments-grid">
+          <div class="yt-top-section">
+            <div class="yt-top-header positive-header">😊 Top Positive Comments</div>
+            <div id="yt-top-positive" class="yt-comment-list"></div>
+          </div>
+          <div class="yt-top-section">
+            <div class="yt-top-header negative-header">😞 Top Negative Comments</div>
+            <div id="yt-top-negative" class="yt-comment-list"></div>
+          </div>
+        </div>
+
+        <!-- Word Cloud -->
+        <div class="yt-wordcloud-section">
+          <div class="yt-wc-header">
+            <span class="chart-title">Word Cloud</span>
+            <div class="yt-wc-filters">
+              <button class="wc-filter active" data-wc="all">All</button>
+              <button class="wc-filter" data-wc="positive">Positive</button>
+              <button class="wc-filter" data-wc="negative">Negative</button>
+            </div>
+          </div>
+          <canvas id="yt-wordcloud-canvas" width="1100" height="320"></canvas>
+        </div>
+
+      </div><!-- /yt-report-section -->
+    </div><!-- /yt-body -->
+  </div><!-- /tab-youtube -->
+
+  <!-- ═══════════════════════ TAB: BATCH ════════════════════════════════════ -->
+  <div id="tab-batch" class="tab-pane hidden">
+
+    <!-- Sticky action bar -->
+    <div class="batch-action-bar">
+      <span class="batch-bar-title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line>
+          <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+        Batch Text Analysis
+      </span>
+      <label class="btn-file-label" title="Upload .txt or .csv file">
+        &#x1F4C2; Upload File
+        <input type="file" id="batch-file-input" accept=".txt,.csv" />
+      </label>
+      <button class="btn-batch-analyze" id="btn-batch-analyze">Analyze All</button>
+      <button class="btn-export" id="btn-batch-export" disabled>&#x2B07; Export CSV</button>
+      <button class="btn-clear"  id="btn-batch-clear">Clear</button>
+    </div>
+
+    <!-- Body -->
+    <div class="batch-body">
+
+      <!-- Text input -->
+      <div class="batch-input-card">
+        <div class="batch-input-meta">
+          <span id="batch-line-count">0 lines</span>
+          <span class="batch-input-hint">One text per line · max 500 lines</span>
+        </div>
+        <textarea id="batch-textarea" class="batch-textarea"
+                  placeholder="Paste texts here, one per line…
+e.g.
+I absolutely loved this product!
+The shipping was terrible and the item was broken.
+The package arrived on Thursday as scheduled."></textarea>
+      </div>
+
+      <!-- Progress -->
+      <div id="batch-progress-section" class="batch-progress-section hidden">
+        <div class="batch-progress-header">
+          <span id="batch-progress-label">Analyzing…</span>
+          <span id="batch-progress-pct">0%</span>
+        </div>
+        <div class="yt-progress-track">
+          <div class="yt-progress-fill" id="batch-progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Summary stat cards -->
+      <div id="batch-summary" class="yt-stats-grid hidden">
+        <div class="yt-stat-card">
+          <div class="yt-stat-icon">📝</div>
+          <div class="yt-stat-number" id="batch-stat-total">0</div>
+          <div class="yt-stat-label">Total Texts</div>
+        </div>
+        <div class="yt-stat-card positive">
+          <div class="yt-stat-icon">😊</div>
+          <div class="yt-stat-number" id="batch-stat-pos">0</div>
+          <div class="yt-stat-label">Positive</div>
+          <div class="yt-stat-pct" id="batch-stat-pos-pct">0%</div>
+        </div>
+        <div class="yt-stat-card negative">
+          <div class="yt-stat-icon">😞</div>
+          <div class="yt-stat-number" id="batch-stat-neg">0</div>
+          <div class="yt-stat-label">Negative</div>
+          <div class="yt-stat-pct" id="batch-stat-neg-pct">0%</div>
+        </div>
+        <div class="yt-stat-card neutral">
+          <div class="yt-stat-icon">😐</div>
+          <div class="yt-stat-number" id="batch-stat-neu">0</div>
+          <div class="yt-stat-label">Neutral</div>
+          <div class="yt-stat-pct" id="batch-stat-neu-pct">0%</div>
+        </div>
+      </div>
+
+      <!-- Results table -->
+      <div id="batch-results-section" class="batch-results-section hidden">
+        <div class="batch-results-bar">
+          <span id="batch-results-count">0 results</span>
+          <div class="batch-filter-group">
+            <button class="batch-filter active" data-filter="all">All</button>
+            <button class="batch-filter" data-filter="positive">😊 Positive</button>
+            <button class="batch-filter" data-filter="negative">😞 Negative</button>
+            <button class="batch-filter" data-filter="neutral">😐 Neutral</button>
+          </div>
+        </div>
+        <div class="batch-table-wrap">
+          <table class="batch-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Text</th>
+                <th>Sentiment</th>
+                <th>Confidence</th>
+              </tr>
+            </thead>
+            <tbody id="batch-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /batch-body -->
+  </div><!-- /tab-batch -->
+
+  <!-- ═══════════════════════════════ FOOTER ═══════════════════════════════ -->
+  <footer class="footer">
+    <span>Powered by Python · Flask · scikit-learn · NLTK</span>
+    <span class="footer-sep">|</span>
+    <span>TF-IDF Vectorization · Logistic Regression</span>
+    <span class="footer-sep">|</span>
+    <span>Trained on NLTK Movie Reviews corpus</span>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
